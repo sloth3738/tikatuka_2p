@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#b98645" />
+  <title>티카투카 보드게임</title>
+  <style>
+    :root {
+      --bg: #f6f1e8;
+      --panel: #fffaf0;
+      --panel-strong: #fff7e9;
+      --ink: #2d251c;
+      --muted: #7c6b5a;
+      --accent: #b98645;
+      --accent-dark: #7d552b;
+      --danger: #b85b4c;
+      --blue: #4f77a8;
+      --green: #5d8a66;
+      --slot: #eee0c8;
+      --line: #ded5c9;
+      --shadow: 0 10px 24px rgba(68, 48, 24, 0.13);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 12px;
+      padding-bottom: calc(18px + env(safe-area-inset-bottom));
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #f8f2e7, #eadcc7);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin: 6px 0 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 8vw, 42px);
+      letter-spacing: -0.05em;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .mobile-hint {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 250, 240, 0.85);
+      border: 1px solid rgba(126, 93, 51, 0.16);
+      color: var(--accent-dark);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card {
+      background: rgba(255, 250, 240, 0.92);
+      border: 1px solid rgba(126, 93, 51, 0.16);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .big {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .board {
+      display: grid;
+      gap: 10px;
+    }
+
+    .side {
+      border-radius: 22px;
+      padding: 10px;
+      background: rgba(255, 250, 240, 0.82);
+      border: 1px solid rgba(126, 93, 51, 0.16);
+      box-shadow: var(--shadow);
+      position: relative;
+      transition: 0.16s ease;
+    }
+
+    .side.active {
+      border: 3px solid var(--accent);
+      box-shadow:
+        var(--shadow),
+        0 0 0 5px rgba(185, 134, 69, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .side.active::before {
+      content: "현재 턴";
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .side-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .side-title h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .lines {
+      display: grid;
+      gap: 8px;
+    }
+
+    .line {
+      display: grid;
+      grid-template-columns: 74px 1fr 82px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid rgba(126, 93, 51, 0.14);
+    }
+
+    .line-head strong {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .score {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .score.win { color: var(--green); }
+    .score.lose { color: var(--danger); }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .slot {
+      min-height: 42px;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: var(--slot);
+      display: grid;
+      place-items: center;
+      border: 1px dashed rgba(45, 37, 28, .15);
+      color: rgba(45,37,28,.3);
+      font-weight: 900;
+      overflow: hidden;
+    }
+
+    .die {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border: 2px solid var(--accent);
+      font-size: 23px;
+      font-weight: 900;
+      position: relative;
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,.06);
+    }
+
+    .die.shield {
+      border-color: var(--blue);
+      background: #eef6ff;
+      color: #244e7c;
+      box-shadow:
+        inset 0 -4px 0 rgba(0,0,0,.06),
+        0 0 0 3px rgba(79, 119, 168, 0.16);
+    }
+
+    .die.shield::after {
+      content: "🛡";
+      position: absolute;
+      right: 3px;
+      bottom: 0;
+      font-size: 11px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      min-height: 42px;
+      padding: 9px 10px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 5px 12px rgba(74, 48, 21, 0.14);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: .38;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-danger { background: var(--danger); }
+    .btn-blue { background: var(--blue); }
+    .btn-dark { background: var(--accent-dark); }
+    .btn-outline {
+      background: rgba(255,255,255,.78);
+      color: var(--accent-dark);
+      border: 1px solid rgba(185, 134, 69, .35);
+      box-shadow: none;
+    }
+
+    .place-btn {
+      min-height: 44px;
+      font-size: 12px;
+      line-height: 1.15;
+      white-space: normal;
+    }
+
+    .mid-panel {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-areas:
+        "turn dice info"
+        "actions actions actions";
+      gap: 8px;
+      align-items: center;
+      position: sticky;
+      top: 8px;
+      z-index: 10;
+      border: 3px solid rgba(185, 134, 69, .45);
+      background: rgba(255, 250, 240, 0.96);
+      margin: 2px 0;
+    }
+
+    .mid-panel::before {
+      content: "현재 주사위";
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 6px 14px rgba(82, 53, 21, .16);
+      white-space: nowrap;
+    }
+
+    .mid-turn { grid-area: turn; }
+    .mid-info { grid-area: info; text-align: right; }
+
+    .current-dice {
+      grid-area: dice;
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: #fff;
+      border: 3px solid var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      font-weight: 900;
+      justify-self: center;
+      box-shadow: inset 0 -5px 0 rgba(0,0,0,.07);
+    }
+
+    .current-dice.shield {
+      border-color: var(--blue);
+      background: #eef6ff;
+      color: #244e7c;
+      box-shadow:
+        inset 0 -5px 0 rgba(0,0,0,.07),
+        0 0 0 5px rgba(79, 119, 168, 0.18);
+    }
+
+    .actions {
+      grid-area: actions;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .message {
+      line-height: 1.45;
+      font-size: 13px;
+      min-height: 42px;
+    }
+
+    .rules-panel {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(126, 93, 51, 0.22);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .rules-panel p {
+      margin: 7px 0;
+    }
+
+    .history {
+      margin-top: 10px;
+    }
+
+    .history-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .history-title h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .record-summary {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 6px;
+      max-height: 180px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(126,93,51,.12);
+      font-size: 12px;
+    }
+
+    .history-result {
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .history-result.win { color: var(--green); }
+    .history-result.lose { color: var(--danger); }
+    .history-result.draw { color: var(--muted); }
+
+    .history-meta {
+      color: var(--muted);
+      text-align: right;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    @media (min-width: 780px) {
+      .status {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .lines {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .line {
+        grid-template-columns: 1fr;
+      }
+
+      .place-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 8px;
+      }
+
+      .line {
+        grid-template-columns: 64px 1fr 72px;
+        gap: 6px;
+      }
+
+      .current-dice {
+        width: 56px;
+        height: 56px;
+      }
+
+      .card,
+      .side {
+        border-radius: 18px;
+      }
+
+      .actions {
+        gap: 6px;
+      }
+
+      button {
+        font-size: 12px;
+        padding-inline: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>티카투카 보드게임</h1>
+      <p class="subtitle"> 티카투카 웹앱용 </p>
+      <div class="mobile-hint"> 혼자잘노는편 </div>
+    </header>
+
+    <section class="status">
+      <div class="card">
+        <div class="label">현재 턴</div>
+        <div id="turnText" class="big">-</div>
+      </div>
+      <div class="card">
+        <div class="label">선공</div>
+        <div id="firstText" class="big">-</div>
+      </div>
+      <div class="card">
+        <div class="label">플레이어 1 칸</div>
+        <div id="p1Count" class="big">0 / 9</div>
+      </div>
+      <div class="card">
+        <div class="label">플레이어 2 칸</div>
+        <div id="p2Count" class="big">0 / 9</div>
+      </div>
+    </section>
+
+    <main class="board">
+      <section id="p2Side" class="side">
+        <div class="side-title">
+          <h2>플레이어 2 진영</h2>
+          <span id="p2MiniCount" class="count">0 / 9</span>
+        </div>
+        <div id="p2Lines" class="lines"></div>
+      </section>
+
+      <section class="card mid-panel">
+        <div class="mid-turn">
+          <div class="label">현재 턴</div>
+          <strong id="midTurnText">-</strong>
+        </div>
+        <div id="currentDice" class="current-dice">?</div>
+        <div class="mid-info">
+          <div class="label">주사위</div>
+          <strong id="diceInfo">-</strong>
+        </div>
+        <div class="actions">
+          <button id="rerollBtn" class="btn-dark">타짜 <span id="rerollCount">0</span></button>
+          <button id="holdBtn" class="btn-danger">홀드</button>
+          <button id="newGameBtn" class="btn-blue">새 게임</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label">시스템 메시지</div>
+        <div id="message" class="message">게임을 시작합니다.</div>
+      </section>
+
+      <section id="p1Side" class="side">
+        <div class="side-title">
+          <h2>플레이어 1 진영</h2>
+          <span id="p1MiniCount" class="count">0 / 9</span>
+        </div>
+        <div id="p1Lines" class="lines"></div>
+      </section>
+
+      <section class="card">
+        <button id="rulesBtn" class="btn-outline" style="width:100%;" type="button" aria-controls="rulesPanel" aria-expanded="false">게임 설명</button>
+        <div id="rulesPanel" class="rules-panel" hidden>
+          <p><strong>목표:</strong> 양쪽 진영 9칸이 모두 채워진 뒤, 3개 라인 중 2개 이상에서 더 높은 점수를 얻으면 승리합니다.</p>
+          <p><strong>진행:</strong> 플레이어 1과 플레이어 2가 같은 기기에서 번갈아 조작합니다.</p>
+          <p><strong>일반 주사위:</strong> 자기 진영에만 배치할 수 있습니다.</p>
+          <p><strong>선공 실드:</strong> 선공자는 첫 주사위를 실드 주사위로 받으며, 자기 진영에만 배치할 수 있습니다.</p>
+          <p><strong>알까기:</strong> 같은 라인의 상대 일반 주사위 중 같은 숫자를 모두 제거합니다. 이때 놓으려던 주사위도 사라지고 보너스 실드 주사위를 얻습니다.</p>
+          <p><strong>실드 주사위:</strong> 알까기 대상이 되지 않습니다. 보너스 실드는 자기/상대 빈칸에 배치할 수 있습니다.</p>
+          <p><strong>점수:</strong> 같은 숫자 1개는 ×1, 2개는 ×3, 3개는 ×5입니다.</p>
+          <p><strong>새 게임:</strong> 게임 진행 중 새 게임을 누르면 현재 턴의 플레이어가 패배로 기록됩니다.</p>
+        </div>
+      </section>
+
+      <section class="card history">
+        <div class="history-title">
+          <h3>최근 2인 대전 기록</h3>
+          <button id="clearHistoryBtn" class="btn-outline" type="button">초기화</button>
+        </div>
+        <div id="recordSummary" class="record-summary">아직 기록된 대전이 없습니다.</div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const OWNERS = { P1: "P1", P2: "P2" };
+    const HISTORY_KEY = "tikatukaLocal2PHistory_v1";
+    const MAX_HISTORY = 10;
+
+    const state = {
+      boards: {
+        P1: [[], [], []],
+        P2: [[], [], []]
+      },
+      firstPlayer: OWNERS.P1,
+      currentTurn: OWNERS.P1,
+      currentDice: null,
+      isOpeningShieldPlacement: false,
+      isBonusAction: false,
+      rerollCounts: {
+        P1: 1,
+        P2: 1
+      },
+      gameOver: false
+    };
+
+    const els = {
+      turnText: document.getElementById("turnText"),
+      firstText: document.getElementById("firstText"),
+      midTurnText: document.getElementById("midTurnText"),
+      p1Count: document.getElementById("p1Count"),
+      p2Count: document.getElementById("p2Count"),
+      p1MiniCount: document.getElementById("p1MiniCount"),
+      p2MiniCount: document.getElementById("p2MiniCount"),
+      p1Lines: document.getElementById("p1Lines"),
+      p2Lines: document.getElementById("p2Lines"),
+      p1Side: document.getElementById("p1Side"),
+      p2Side: document.getElementById("p2Side"),
+      currentDice: document.getElementById("currentDice"),
+      diceInfo: document.getElementById("diceInfo"),
+      rerollBtn: document.getElementById("rerollBtn"),
+      rerollCount: document.getElementById("rerollCount"),
+      holdBtn: document.getElementById("holdBtn"),
+      newGameBtn: document.getElementById("newGameBtn"),
+      message: document.getElementById("message"),
+      rulesBtn: document.getElementById("rulesBtn"),
+      rulesPanel: document.getElementById("rulesPanel"),
+      recordSummary: document.getElementById("recordSummary"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn")
+    };
+
+    function ownerName(owner) {
+      return owner === OWNERS.P1 ? "플레이어 1" : "플레이어 2";
+    }
+
+    function opposite(owner) {
+      return owner === OWNERS.P1 ? OWNERS.P2 : OWNERS.P1;
+    }
+
+    function rollDice(isShield = false) {
+      return {
+        value: Math.floor(Math.random() * 6) + 1,
+        isShield
+      };
+    }
+
+    function rollDifferentDice(previousValue, isShield = false) {
+      const candidates = [1, 2, 3, 4, 5, 6].filter(value => value !== previousValue);
+      return {
+        value: candidates[Math.floor(Math.random() * candidates.length)],
+        isShield
+      };
+    }
+
+    function lineScore(line) {
+      const counts = {};
+      line.forEach(die => {
+        counts[die.value] = (counts[die.value] || 0) + 1;
+      });
+
+      return Object.entries(counts).reduce((sum, [value, count]) => {
+        const v = Number(value);
+        if (count === 1) return sum + v;
+        if (count === 2) return sum + v * 3;
+        if (count === 3) return sum + v * 5;
+        return sum;
+      }, 0);
+    }
+
+    function totalDice(owner) {
+      return state.boards[owner].reduce((sum, line) => sum + line.length, 0);
+    }
+
+    function isBoardFull(owner) {
+      return totalDice(owner) >= 9;
+    }
+
+    function canPlace(owner, lineIndex) {
+      return state.boards[owner][lineIndex].length < 3;
+    }
+
+    function getLineWins() {
+      let p1 = 0;
+      let p2 = 0;
+
+      for (let i = 0; i < 3; i++) {
+        const s1 = lineScore(state.boards.P1[i]);
+        const s2 = lineScore(state.boards.P2[i]);
+
+        if (s1 > s2) p1++;
+        if (s2 > s1) p2++;
+      }
+
+      return { p1, p2 };
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, MAX_HISTORY)));
+    }
+
+    function getCurrentWinStreak(history) {
+      let current = 0;
+      for (const item of history) {
+        if (item.result === "p1win") current++;
+        else break;
+      }
+      return current;
+    }
+
+    function getBestWinStreak(history) {
+      let best = 0;
+      let current = 0;
+
+      history.slice().reverse().forEach(item => {
+        if (item.result === "p1win") {
+          current++;
+          best = Math.max(best, current);
+        } else {
+          current = 0;
+        }
+      });
+
+      return best;
+    }
+
+    function addMatchHistory(record) {
+      const history = loadHistory();
+      history.unshift(record);
+      saveHistory(history);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+
+      const p1Wins = history.filter(item => item.result === "p1win").length;
+      const p2Wins = history.filter(item => item.result === "p2win").length;
+      const draws = history.filter(item => item.result === "draw").length;
+      const currentStreak = getCurrentWinStreak(history);
+      const bestStreak = getBestWinStreak(history);
+
+      els.recordSummary.innerHTML = history.length
+        ? `최근 ${history.length}전 · P1 <strong>${p1Wins}승</strong> · P2 <strong>${p2Wins}승</strong> · ${draws}무 · P1 현재 <strong>${currentStreak}연승</strong> · P1 최고 <strong>${bestStreak}연승</strong>`
+        : "아직 기록된 대전이 없습니다.";
+
+      els.historyList.innerHTML = "";
+
+      history.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+
+        const result = document.createElement("div");
+        result.className = `history-result ${item.result === "p1win" ? "win" : item.result === "p2win" ? "lose" : "draw"}`;
+        result.textContent =
+          item.result === "p1win" ? "P1 승" :
+          item.result === "p2win" ? "P2 승" :
+          "무승부";
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        meta.textContent = `${item.date} · 라인 ${item.p1Wins}:${item.p2Wins}${item.note ? " · " + item.note : ""}`;
+
+        row.appendChild(result);
+        row.appendChild(meta);
+        els.historyList.appendChild(row);
+      });
+    }
+
+    function clearMatchHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      setMessage("최근 2인 대전 기록을 초기화했습니다.");
+    }
+
+    function setMessage(message) {
+      els.message.textContent = message;
+    }
+
+    function hasGameStarted() {
+      return totalDice(OWNERS.P1) > 0 ||
+        totalDice(OWNERS.P2) > 0 ||
+        !!state.currentDice;
+    }
+
+    function recordForfeitLoss() {
+      const forfeiter = state.currentTurn;
+      const winner = opposite(forfeiter);
+      const p1Total = state.boards.P1.reduce((sum, line) => sum + lineScore(line), 0);
+      const p2Total = state.boards.P2.reduce((sum, line) => sum + lineScore(line), 0);
+
+      addMatchHistory({
+        result: winner === OWNERS.P1 ? "p1win" : "p2win",
+        p1Wins: forfeiter === OWNERS.P1 ? 0 : 3,
+        p2Wins: forfeiter === OWNERS.P2 ? 0 : 3,
+        p1Total,
+        p2Total,
+        firstPlayer: state.firstPlayer,
+        date: new Date().toLocaleString("ko-KR", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        }),
+        note: `${ownerName(forfeiter)} 새 게임`
+      });
+    }
+
+    function checkGameOver() {
+      if (!isBoardFull(OWNERS.P1) || !isBoardFull(OWNERS.P2)) return false;
+
+      const { p1, p2 } = getLineWins();
+      state.gameOver = true;
+      state.currentDice = null;
+
+      let result = "무승부";
+      let recordResult = "draw";
+
+      if (p1 >= 2) {
+        result = "플레이어 1 승리";
+        recordResult = "p1win";
+      } else if (p2 >= 2) {
+        result = "플레이어 2 승리";
+        recordResult = "p2win";
+      }
+
+      addMatchHistory({
+        result: recordResult,
+        p1Wins: p1,
+        p2Wins: p2,
+        p1Total: state.boards.P1.reduce((sum, line) => sum + lineScore(line), 0),
+        p2Total: state.boards.P2.reduce((sum, line) => sum + lineScore(line), 0),
+        firstPlayer: state.firstPlayer,
+        date: new Date().toLocaleString("ko-KR", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      });
+
+      setMessage(`게임 종료! 라인 승리 수: 플레이어 1 ${p1} : 플레이어 2 ${p2} · ${result}`);
+      render();
+      return true;
+    }
+
+    function startTurn(owner) {
+      if (checkGameOver()) return;
+
+      if (isBoardFull(owner)) {
+        const other = opposite(owner);
+        if (!isBoardFull(other)) {
+          state.currentTurn = other;
+          state.currentDice = rollDice(false);
+          state.isOpeningShieldPlacement = false;
+          state.isBonusAction = false;
+          setMessage(`${ownerName(owner)} 진영은 이미 9칸이 모두 찼습니다. ${ownerName(other)}가 남은 칸을 채울 때까지 계속 진행합니다.`);
+          render();
+          return;
+        }
+      }
+
+      state.currentTurn = owner;
+      state.currentDice = rollDice(false);
+      state.isOpeningShieldPlacement = false;
+      state.isBonusAction = false;
+      setMessage(`${ownerName(owner)} 턴입니다. 주사위 ${state.currentDice.value}이(가) 나왔습니다.`);
+      render();
+    }
+
+    function endTurn() {
+      if (checkGameOver()) return;
+
+      const preferredNext = opposite(state.currentTurn);
+      const actualNext = isBoardFull(preferredNext) ? state.currentTurn : preferredNext;
+      startTurn(actualNext);
+    }
+
+    function resetGame(options = {}) {
+      const shouldRecordForfeit =
+        options.recordForfeit === true &&
+        !state.gameOver &&
+        hasGameStarted();
+
+      if (shouldRecordForfeit) {
+        recordForfeitLoss();
+      }
+
+      state.boards = {
+        P1: [[], [], []],
+        P2: [[], [], []]
+      };
+
+      state.firstPlayer = Math.random() < 0.5 ? OWNERS.P1 : OWNERS.P2;
+      state.currentTurn = state.firstPlayer;
+      state.currentDice = rollDice(true);
+      state.isOpeningShieldPlacement = true;
+      state.isBonusAction = false;
+      state.rerollCounts = {
+        P1: 1,
+        P2: 1
+      };
+      state.gameOver = false;
+
+      setMessage(`${ownerName(state.firstPlayer)} 선공입니다. 선공 첫 주사위는 실드 ${state.currentDice.value}입니다. 자기 진영에만 배치하세요.`);
+      render();
+    }
+
+    function reroll() {
+      if (state.gameOver) return;
+      if (state.isBonusAction) {
+        setMessage("알까기 보너스 실드 배치 단계에서는 타짜를 사용할 수 없습니다.");
+        return;
+      }
+
+      const owner = state.currentTurn;
+      if (state.rerollCounts[owner] <= 0) {
+        setMessage(`${ownerName(owner)}의 타짜 사용 횟수가 남아 있지 않습니다.`);
+        return;
+      }
+
+      const oldValue = state.currentDice.value;
+      const keepShield = state.currentDice.isShield;
+      state.rerollCounts[owner] -= 1;
+      state.currentDice = rollDifferentDice(oldValue, keepShield);
+
+      const shieldText = keepShield ? " 선공 실드 주사위이므로 리롤 후에도 실드 속성이 유지됩니다." : "";
+      setMessage(`${ownerName(owner)} 타짜 발동! ${oldValue}을(를) 제외하고 다시 굴려 ${state.currentDice.value}이(가) 나왔습니다.${shieldText}`);
+      render();
+    }
+
+    function hold() {
+      if (state.gameOver) return;
+
+      if (state.isOpeningShieldPlacement) {
+        setMessage("선공 첫 실드 주사위는 반드시 자기 진영에 배치해야 합니다.");
+        return;
+      }
+
+      const owner = state.currentTurn;
+      state.currentDice = null;
+      setMessage(`${ownerName(owner)}가 홀드했습니다. 현재 주사위를 버리고 턴을 넘깁니다.`);
+      endTurn();
+    }
+
+    function placeDice(targetOwner, lineIndex) {
+      if (state.gameOver) return;
+
+      const owner = state.currentTurn;
+
+      if (!canPlace(targetOwner, lineIndex)) {
+        setMessage("해당 라인은 이미 가득 찼습니다.");
+        return;
+      }
+
+      if (state.isOpeningShieldPlacement) {
+        if (targetOwner !== owner) {
+          setMessage("선공 첫 실드 주사위는 자기 진영에만 배치할 수 있습니다.");
+          return;
+        }
+
+        state.boards[owner][lineIndex].push({ ...state.currentDice });
+        setMessage(`${ownerName(owner)}가 선공 실드 주사위를 자기 ${lineIndex + 1}라인에 배치했습니다.`);
+        state.currentDice = null;
+        endTurn();
+        return;
+      }
+
+      if (state.isBonusAction) {
+        state.boards[targetOwner][lineIndex].push({ ...state.currentDice });
+        const targetText = targetOwner === owner ? "자기" : "상대";
+        setMessage(`${ownerName(owner)}가 실드 주사위를 ${targetText} ${lineIndex + 1}라인에 배치했습니다. 실드 주사위는 알까기 대상이 되지 않습니다.`);
+        state.currentDice = null;
+        state.isBonusAction = false;
+        endTurn();
+        return;
+      }
+
+      if (targetOwner !== owner) {
+        setMessage("일반 주사위는 자기 진영에만 배치할 수 있습니다.");
+        return;
+      }
+
+      const enemy = opposite(owner);
+      const enemyLine = state.boards[enemy][lineIndex];
+      const diceValue = state.currentDice.value;
+      const before = enemyLine.length;
+
+      state.boards[enemy][lineIndex] = enemyLine.filter(die => die.isShield || die.value !== diceValue);
+      const removed = before - state.boards[enemy][lineIndex].length;
+
+      if (removed > 0) {
+        state.currentDice = rollDice(true);
+        state.isBonusAction = true;
+        setMessage(`${ownerName(owner)} 알까기 성공! 상대 ${lineIndex + 1}라인의 ${diceValue} 주사위 ${removed}개를 제거했습니다. 보너스 실드 ${state.currentDice.value}을(를) 원하는 빈칸에 배치하세요.`);
+        render();
+        return;
+      }
+
+      state.boards[owner][lineIndex].push({ ...state.currentDice });
+      setMessage(`${ownerName(owner)}가 자기 ${lineIndex + 1}라인에 ${diceValue} 주사위를 배치했습니다.`);
+      state.currentDice = null;
+      endTurn();
+    }
+
+    function lineResult(owner, index) {
+      const other = opposite(owner);
+      const my = lineScore(state.boards[owner][index]);
+      const enemy = lineScore(state.boards[other][index]);
+      if (my > enemy) return "win";
+      if (my < enemy) return "lose";
+      return "";
+    }
+
+    function renderLine(owner, index) {
+      const line = state.boards[owner][index];
+      const lineEl = document.createElement("div");
+      lineEl.className = "line";
+
+      const head = document.createElement("div");
+      head.className = "line-head";
+      const score = lineScore(line);
+      head.innerHTML = `<strong>${index + 1}라인</strong><span class="score ${lineResult(owner, index)}">${score}</span>`;
+
+      const slots = document.createElement("div");
+      slots.className = "slots";
+
+      for (let i = 0; i < 3; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+
+        if (line[i]) {
+          const die = document.createElement("div");
+          die.className = `die ${line[i].isShield ? "shield" : ""}`;
+          die.textContent = line[i].value;
+          slot.appendChild(die);
+        } else {
+          slot.textContent = "·";
+        }
+
+        slots.appendChild(slot);
+      }
+
+      const btn = document.createElement("button");
+      btn.className = "place-btn";
+
+      const isCurrentOwner = owner === state.currentTurn;
+      const hasSpace = line.length < 3;
+      let canClick = false;
+
+      if (state.gameOver) {
+        btn.textContent = "종료";
+      } else if (state.isOpeningShieldPlacement) {
+        canClick = isCurrentOwner && hasSpace;
+        btn.textContent = isCurrentOwner ? "선공 실드" : "상대 라인";
+      } else if (state.isBonusAction) {
+        canClick = hasSpace;
+        btn.textContent = owner === state.currentTurn ? "자기 실드" : "상대 실드";
+      } else {
+        canClick = isCurrentOwner && hasSpace;
+        btn.textContent = isCurrentOwner ? "배치" : "상대 라인";
+      }
+
+      btn.disabled = !canClick;
+      btn.addEventListener("click", () => placeDice(owner, index));
+
+      lineEl.appendChild(head);
+      lineEl.appendChild(slots);
+      lineEl.appendChild(btn);
+      return lineEl;
+    }
+
+    function render() {
+      const turnText = state.gameOver ? "게임 종료" : ownerName(state.currentTurn);
+      els.turnText.textContent = turnText;
+      els.midTurnText.textContent = turnText;
+      els.firstText.textContent = ownerName(state.firstPlayer);
+
+      const p1Total = totalDice(OWNERS.P1);
+      const p2Total = totalDice(OWNERS.P2);
+
+      els.p1Count.textContent = `${p1Total} / 9`;
+      els.p2Count.textContent = `${p2Total} / 9`;
+      els.p1MiniCount.textContent = `${p1Total} / 9`;
+      els.p2MiniCount.textContent = `${p2Total} / 9`;
+
+      els.p1Side.classList.toggle("active", state.currentTurn === OWNERS.P1 && !state.gameOver);
+      els.p2Side.classList.toggle("active", state.currentTurn === OWNERS.P2 && !state.gameOver);
+
+      if (state.currentDice) {
+        els.currentDice.textContent = state.currentDice.value;
+        els.currentDice.className = `current-dice ${state.currentDice.isShield ? "shield" : ""}`;
+        els.diceInfo.textContent = state.currentDice.isShield ? "실드" : "일반";
+      } else {
+        els.currentDice.textContent = "-";
+        els.currentDice.className = "current-dice";
+        els.diceInfo.textContent = "없음";
+      }
+
+      els.rerollCount.textContent = state.rerollCounts[state.currentTurn] ?? 0;
+      els.rerollBtn.disabled = state.gameOver || state.isBonusAction || state.rerollCounts[state.currentTurn] <= 0;
+      els.holdBtn.disabled = state.gameOver || state.isOpeningShieldPlacement;
+
+      els.p2Lines.innerHTML = "";
+      els.p1Lines.innerHTML = "";
+
+      for (let i = 0; i < 3; i++) {
+        els.p2Lines.appendChild(renderLine(OWNERS.P2, i));
+        els.p1Lines.appendChild(renderLine(OWNERS.P1, i));
+      }
+    }
+
+    function toggleRules() {
+      const willOpen = els.rulesPanel.hidden;
+      els.rulesPanel.hidden = !willOpen;
+      els.rulesBtn.textContent = willOpen ? "설명 닫기" : "게임 설명";
+      els.rulesBtn.setAttribute("aria-expanded", String(willOpen));
+    }
+
+    els.rerollBtn.addEventListener("click", reroll);
+    els.holdBtn.addEventListener("click", hold);
+    els.newGameBtn.addEventListener("click", () => resetGame({ recordForfeit: true }));
+    els.rulesBtn.addEventListener("click", toggleRules);
+    els.clearHistoryBtn.addEventListener("click", clearMatchHistory);
+
+    renderHistory();
+    resetGame();
+  </script>
+</body>
+</html>
